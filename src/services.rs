@@ -194,7 +194,10 @@ pub fn run(name: &str, run: bool) -> Result<(), String> {
         if st.dwCurrentState == want {
             return Ok(());
         }
-        let pending = matches!(st.dwCurrentState, SERVICE_START_PENDING | SERVICE_STOP_PENDING);
+        // A stop is only asked for: the service itself reports what happens, and many (Go services among them)
+        // stay RUNNING while they wind down and then jump straight to STOPPED. So a stop is waited out; a start
+        // that lands anywhere but a pending state has failed
+        let pending = !run || matches!(st.dwCurrentState, SERVICE_START_PENDING | SERVICE_STOP_PENDING);
         if !pending || t0.elapsed().as_secs() >= 20 {
             return Err(format!("state {}", st.dwCurrentState.0));
         }
