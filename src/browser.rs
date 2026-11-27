@@ -71,9 +71,10 @@ const GECKO: &[(&str, &str, &str, &str)] = &[
     ("zen", "Zen", "zen", "zen.exe"),
 ];
 
-/// The five things that can be cleaned, in display order; only cache is on by default (history and
-/// autofill are things people want to keep; cookies sign them out of every site: the risky one)
-pub const ITEMS: &[(&str, bool)] = &[("cache", true), ("history", false), ("downloads", false), ("autofill", false), ("cookies", false)];
+/// The five things that can be cleaned, in display order; none is on by default (the cache only comes back
+/// as every site loads it again; history and autofill are things people want to keep; cookies sign them out
+/// of every site: the risky one)
+pub const ITEMS: &[(&str, bool)] = &[("cache", false), ("history", false), ("downloads", false), ("autofill", false), ("cookies", false)];
 
 fn env(name: &str) -> PathBuf {
     std::env::var_os(name).map(PathBuf::from).unwrap_or_default()
