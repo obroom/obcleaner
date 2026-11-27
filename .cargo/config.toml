@@ -1,0 +1,5 @@
+# Link the C runtime statically (crt-static), so the exe doesn't need VCRUNTIME140.dll / VCRUNTIME140_1.dll.
+# Without it, a clean Windows with no VC++ redistributable fails at startup with "VCRUNTIME140_1.dll not found"
+# (ObCommander hit this in winget review, microsoft/winget-pkgs#444869).
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

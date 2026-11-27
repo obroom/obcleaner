@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- ObCleaner mark (master: make.ps1 builds the logo and the icons from it; it already is the app icon).
+       Like the hotkit mark: one bold letter filling a plate, one accent shape laid over it.
+       - the "C" (cleaner) sits dead centre; it is an "o" with an opening
+       - in the opening a yellow broom in plain broom proportions: long handle centred on a short binding, long fan of
+         bristles sweeping across the inside of the C. The "b" is only hinted: the round binding with its small hole
+         under the handle
+       - two sparkles in the swept space
+       A plate-coloured halo around the broom keeps it apart from the C. -->
+  <defs>
+    <!-- the broom, upright -->
+    <g id="broom">
+      <rect x="269.5" y="82" width="26" height="172" rx="13"/>
+      <!-- binding: round, symmetric around the handle, with the hole -->
+      <path fill-rule="evenodd" d="M 241 272 C 241 248 260 234 282.5 234 C 305 234 324 248 324 272 C 324 296 306 306 282.5 306 C 259 306 241 296 241 272 Z M 270.5 276 a 12 12 0 1 0 24 0 a 12 12 0 1 0 -24 0 Z"/>
+      <!-- five bristles bent into the sweep; the outer two grow from the binding's widest points
+           (its left and right edge), so the outline flares out without a notch -->
+      <path d="M 241 272 L 261.2 298 Q 228.7 391.6 216.2 485.2 Q 196.6 499.2 177 485.2 Q 199 378.6 241 272 Z
+               M 261.2 298 L 276.4 298 Q 260.9 396.4 265.4 494.8 Q 245.8 508.8 226.2 494.8 Q 233.7 396.4 261.2 298 Z
+               M 276.4 298 L 291.6 298 Q 293.1 398 314.6 498 Q 295 512 275.4 498 Q 265.9 398 276.4 298 Z
+               M 291.6 298 L 306.8 298 Q 325.3 396.4 363.8 494.8 Q 344.2 508.8 324.6 494.8 Q 298.1 396.4 291.6 298 Z
+               M 306.8 298 L 324 274 Q 358.5 379.6 413 485.2 Q 393.4 499.2 373.8 485.2 Q 330.3 391.6 306.8 298 Z"/>
+    </g>
+  </defs>
+  <rect width="512" height="512" rx="104" fill="#2B983C"/>
+  <!-- C: ring centred on the plate, open on the right; its lower end (50 degrees) is tucked under the bristles -->
+  <path fill="#ffffff" d="M 394.7 147.6 A 176 176 0 1 0 369.1 390.8 L 322.8 335.7 A 104 104 0 1 1 338 192 Z"/>
+  <g transform="translate(364 258) rotate(38) scale(0.8) translate(-290 -330)">
+    <!-- halo; the extra skirt under the bristle tips makes its cut into the C one smooth curve, not scallops -->
+    <path d="M 241 272 L 177 485.2 Q 295 534.8 413 485.2 L 324 274 Z" fill="#2B983C" stroke="#2B983C" stroke-width="28" stroke-linejoin="round"/>
+    <use href="#broom" fill="#2B983C" stroke="#2B983C" stroke-width="28" stroke-linejoin="round"/>
+    <use href="#broom" fill="#FFD43B"/>
+  </g>
+  <!-- sparkles in the swept space -->
+  <g fill="#FFD43B">
+    <path d="M 206 184 Q 206 214 236 214 Q 206 214 206 244 Q 206 214 176 214 Q 206 214 206 184 Z"/>
+    <path d="M 176 255 Q 176 268 189 268 Q 176 268 176 281 Q 176 268 163 268 Q 176 268 176 255 Z"/>
+  </g>
+</svg>
+
