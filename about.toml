@@ -1,0 +1,7 @@
+# cargo-about: lists the licenses of the Rust crates built into obcleaner.exe.
+# The release workflow runs `cargo about generate about.hbs` and ships the result.
+# GPL-3.0 is ObCleaner itself.
+accepted = ["GPL-3.0-only", "MIT", "Apache-2.0", "Zlib", "BSL-1.0", "Unlicense", "Unicode-3.0"]
+targets = ["x86_64-pc-windows-msvc"]
+ignore-build-dependencies = true
+ignore-dev-dependencies = true

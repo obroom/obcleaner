@@ -1,0 +1,39 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag matches the version in Cargo.toml
+        shell: pwsh
+        run: |
+          # The exe reports the Cargo.toml version and "Check for updates" compares it with the tag
+          $v = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
+          if ("v$v" -ne "${{ github.ref_name }}") { throw "tag ${{ github.ref_name }} but Cargo.toml says $v" }
+      - run: rustup update stable --no-self-update
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test
+      - run: cargo build --release
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
+      - name: Package
+        shell: pwsh
+        run: |
+          cargo about generate about.hbs -o LICENSES-crates.md
+          $dir = "obcleaner-${{ github.ref_name }}-windows-x64"
+          New-Item -ItemType Directory $dir | Out-Null
+          Copy-Item target/release/obcleaner.exe, LICENSE, LICENSES-crates.md $dir
+          Compress-Archive $dir "$dir.zip"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" "obcleaner-${{ github.ref_name }}-windows-x64.zip" --title "ObCleaner ${{ github.ref_name }}" --generate-notes

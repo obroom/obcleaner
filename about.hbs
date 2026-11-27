@@ -1,0 +1,17 @@
+# Licenses of the Rust crates in ObCleaner
+
+ObCleaner is built with the crates below.
+
+{{#each licenses}}
+## {{name}}
+
+Used by:
+{{#each used_by}}
+- {{crate.name}} {{crate.version}}
+{{/each}}
+
+```
+{{{text}}}
+```
+
+{{/each}}

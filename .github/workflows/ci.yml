@@ -1,0 +1,19 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup update stable --no-self-update
+      - uses: Swatinem/rust-cache@v2
+      # No --locked: obui / obunlock come from GitHub and the committed Cargo.lock doesn't pin them
+      - run: cargo clippy --all-targets -- -D warnings
+      # Registry tests only touch HKCU\Software\ObCleanerTest and remove it afterwards
+      - run: cargo test
