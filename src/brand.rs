@@ -16,8 +16,8 @@ pub const RELEASES_API: &str = "https://api.github.com/repos/obroom/obcleaner/re
 
 /// Our other programs, shown under Settings > About: (name, website, i18n key of the tagline)
 pub const SIBLINGS: [(&str, &str, &str); 3] = [
-    ("ObCommander", "https://obcommander.com", "settings.obcmd_desc"),
     ("HotKit", "https://hotkit.app", "settings.hotkit_desc"),
+    ("ObCommander", "https://obcommander.com", "settings.obcmd_desc"),
     ("ObEdit", "https://obedit.obroom.com", "settings.obedit_desc"),
 ];
 
