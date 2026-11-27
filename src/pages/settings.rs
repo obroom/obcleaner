@@ -18,6 +18,7 @@ const UPDATE: u16 = 8;
 const REPO: u16 = 9;
 const TRANSLATE: u16 = 10;
 const SITE: u16 = 11;
+const DOWNLOAD: u16 = 12;
 
 pub struct SettingsPage {
     menu_on: bool,
@@ -25,12 +26,14 @@ pub struct SettingsPage {
     langs: Vec<(String, String)>,
     /// Result of the last update check
     update: Option<String>,
+    /// The last check found a newer release: the button downloads it
+    newer: bool,
     checking: bool,
 }
 
 impl SettingsPage {
     pub fn new() -> Self {
-        SettingsPage { menu_on: false, langs: crate::i18n::available(), update: None, checking: false }
+        SettingsPage { menu_on: false, langs: crate::i18n::available(), update: None, newer: false, checking: false }
     }
 
     fn lang_label(&self, v: &str) -> String {
@@ -202,7 +205,11 @@ impl Page for SettingsPage {
         let upd = self.update.clone().unwrap_or_else(|| t("settings.about_desc").to_string());
         y = row(ui, f, x0, x1, y, &about, &upd, |f, r, cy| {
             let l = right_button(ui, f, r, cy, "GitHub", Act::P(REPO, 0), true);
-            right_button(ui, f, l - ui.fonts.th / 2, cy, t(if self.checking { "settings.checking" } else { "settings.check_update" }), Act::P(UPDATE, 0), !self.checking)
+            if self.newer {
+                right_button(ui, f, l - ui.fonts.th / 2, cy, t("settings.download"), Act::P(DOWNLOAD, 0), true)
+            } else {
+                right_button(ui, f, l - ui.fonts.th / 2, cy, t(if self.checking { "settings.checking" } else { "settings.check_update" }), Act::P(UPDATE, 0), !self.checking)
+            }
         });
         y += ui.fonts.th / 2;
         y = group(ui, f, x0, x1, y, t("settings.pairs"));
@@ -255,6 +262,7 @@ impl Page for SettingsPage {
                 }
             }
             REPO => obui::taskdlg::open_url(crate::brand::REPO_URL),
+            DOWNLOAD => obui::taskdlg::open_url(crate::brand::RELEASES_URL),
             SITE => {
                 if let Some((_, url, _)) = crate::brand::SIBLINGS.get(n as usize) {
                     obui::taskdlg::open_url(url);
@@ -273,13 +281,14 @@ impl Page for SettingsPage {
             UPDATE => {
                 self.checking = true;
                 ctx.task(|| {
-                    let msg = match http_get(crate::brand::RELEASES_API).and_then(|j| tag_of(&j)) {
-                        Some(tag) if version(&tag) > version(crate::brand::VERSION) => fill(t("settings.new_version"), &[("v", &tag)]),
-                        Some(_) => t("settings.up_to_date").to_string(),
-                        None => t("settings.check_failed").to_string(),
+                    let (msg, newer) = match http_get(crate::brand::RELEASES_API).and_then(|j| tag_of(&j)) {
+                        Some(tag) if version(&tag) > version(crate::brand::VERSION) => (fill(t("settings.new_version"), &[("v", &tag)]), true),
+                        Some(_) => (t("settings.up_to_date").to_string(), false),
+                        None => (t("settings.check_failed").to_string(), false),
                     };
                     Box::new(move |p: &mut Pages, ctx: &mut Ctx| {
                         p.settings.checking = false;
+                        p.settings.newer = newer;
                         p.settings.update = Some(msg);
                         ctx.redraw();
                     })

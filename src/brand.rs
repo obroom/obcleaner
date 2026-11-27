@@ -13,6 +13,8 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const REPO_URL: &str = "https://github.com/obroom/obcleaner";
 /// Update check: GitHub's "latest release" API, so the check works without our own website
 pub const RELEASES_API: &str = "https://api.github.com/repos/obroom/obcleaner/releases/latest";
+/// Where a newer version is downloaded from
+pub const RELEASES_URL: &str = "https://github.com/obroom/obcleaner/releases/latest";
 
 /// Our other programs, shown under Settings > About: (name, website, i18n key of the tagline)
 pub const SIBLINGS: [(&str, &str, &str); 3] = [
