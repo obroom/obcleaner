@@ -374,11 +374,13 @@ pub fn confirm_and_run(
                 let rep = crate::exec::run(&chosen, mode, dry, module);
                 Box::new(move |p: &mut Pages, ctx: &mut Ctx| {
                     after(p, ctx, &rep);
-                    let rep2 = rep.clone();
-                    ctx.modal(move |hwnd| {
-                        crate::dlg::report(hwnd, &rep2);
-                        None
-                    });
+                    // the page shows what a clean run did; only a dry run, or what did not go through, is reported
+                    if rep.dry || rep.count(crate::exec::Status::Done) < rep.outcomes.len() {
+                        ctx.modal(move |hwnd| {
+                            crate::dlg::report(hwnd, &rep);
+                            None
+                        });
+                    }
                 })
             });
         }))
