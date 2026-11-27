@@ -5,6 +5,8 @@
 免费开源的 Windows 清理工具，用 Rust 和纯 Win32 写成。一个小巧的原生 exe，能清理垃圾、卸载软件并清掉残留、
 管理启动项和资源管理器菜单、修复失效的注册表项，还能解锁删不掉的文件。
 
+开源的 CCleaner、Geek Uninstaller、Unlocker 和 ShellMenuNew 替代品，一个小巧的 exe 全包了。
+
 ## 功能
 
 - **垃圾清理**：临时文件、日志、错误报告和内存转储、Windows 更新缓存、缩略图缓存、回收站、事件日志，
@@ -61,3 +63,5 @@ ObCleaner 是自由软件，采用 [GNU 通用公共许可证第 3 版（仅限�
 作者同时以其他条款提供授权；如需商业授权，请通过 GitHub 联系作者。
 
 欢迎贡献。提交贡献即表示你同意作者可以按 GPL 以及其他许可证分发你的贡献。
+
+CCleaner、Geek Uninstaller、Unlocker 和 ShellMenuNew 是各自所有者的商标。ObCleaner 与它们没有任何关联。

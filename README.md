@@ -6,6 +6,8 @@ A free, open-source cleaner for Windows, written in Rust on plain Win32. One sma
 uninstalls programs with their leftovers, manages startup items and Explorer menus, fixes dead registry entries
 and unlocks files that can't be deleted.
 
+An open-source alternative to CCleaner, Geek Uninstaller, Unlocker and ShellMenuNew, in one small exe.
+
 ## What it does
 
 - **Junk Cleaner** — temporary files, logs, crash dumps, Windows Update cache, thumbnail cache, Recycle Bin,
@@ -69,3 +71,6 @@ author through GitHub.
 
 Contributions are welcome. By submitting one, you agree that the author may distribute it under the GPL and
 under other licenses as well.
+
+CCleaner, Geek Uninstaller, Unlocker and ShellMenuNew are trademarks of their respective owners. ObCleaner is
+not affiliated with them.
