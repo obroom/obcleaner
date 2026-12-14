@@ -147,7 +147,9 @@ impl ProgramsPage {
         let mut v: Vec<usize> = (0..self.all.len())
             .filter(|&i| {
                 let p = &self.all[i];
-                (self.show_system || !p.system) && (q.is_empty() || p.name.to_lowercase().contains(&q) || p.publisher.to_lowercase().contains(&q))
+                // a hidden component whose folder is gone is shown anyway: nothing else lists it, and an MSI
+                // one keeps prompting for its installer until it is uninstalled
+                (self.show_system || !p.system || p.gone) &&(q.is_empty() || p.name.to_lowercase().contains(&q) || p.publisher.to_lowercase().contains(&q))
             })
             .collect();
         let (col, asc) = self.sort;
@@ -159,7 +161,7 @@ impl ProgramsPage {
                 2 => x.size.cmp(&y.size),
                 3 => x.version.cmp(&y.version),
                 4 => x.date.cmp(&y.date),
-                5 => x.is_store().cmp(&y.is_store()),
+                5 => (x.is_store(), !x.gone).cmp(&(y.is_store(), !y.gone)),
                 _ => x.name.to_lowercase().cmp(&y.name.to_lowercase()),
             };
             if asc { o } else { o.reverse() }
@@ -207,18 +209,27 @@ impl ProgramsPage {
                             Err(e) => Some(e),
                         },
                     };
-                    // the uninstaller is done (or failed): look for what it left behind
-                    let residues = crate::residue::scan(&p, &others);
+                    // the uninstaller is done (or failed): look for what it left behind. Unless its uninstall entry
+                    // is still there (cancelled, failed, MSI 1618 "another install in progress"): the program is
+                    // still installed, and its folder and entry would show up as pre-ticked leftovers
+                    let kept = err.is_none() && !skip.load(Ordering::Relaxed) && p.key.as_ref().is_some_and(crate::reg::exists);
+                    let residues = if kept { Vec::new() } else { crate::residue::scan(&p, &others) };
                     Box::new(move |pg: &mut Pages, ctx: &mut Ctx| {
                         pg.programs.busy = None;
-                        if let Some(e) = err {
-                            let msg = fill(t("programs.uninstall_failed"), &[("err", &e)]);
+                        let msg = match &err {
+                            Some(e) => Some(fill(t("programs.uninstall_failed"), &[("err", e)])),
+                            None if kept => Some(fill(t("programs.not_uninstalled"), &[("name", &p.name)])),
+                            None => None,
+                        };
+                        if let Some(msg) = msg {
                             ctx.modal(move |h| {
                                 unsafe { obui::taskdlg::msgbox(Some(h), &windows::core::HSTRING::from(msg), &windows::core::HSTRING::from(crate::brand::DISPLAY), windows::Win32::UI::WindowsAndMessaging::MB_OK) };
                                 None
                             });
                         }
-                        review_leftovers(ctx, &p.name, residues, Vec::new(), false);
+                        if !kept {
+                            review_leftovers(ctx, &p.name, residues, Vec::new(), false);
+                        }
                         pg.programs.load(ctx);
                     })
                 });
@@ -255,7 +266,7 @@ impl ProgramsPage {
             let ext = if kind == 1 { "csv" } else { "html" };
             let path = crate::dlg::save_file(hwnd, &format!("{}-{}.{ext}", t("programs.export_name"), crate::brand::stamp()), ext)?;
             let heads = [t("programs.col_name"), t("programs.col_publisher"), t("programs.col_version"), t("programs.col_size"), t("programs.col_date"), t("programs.col_type")];
-            let typ = |p: &Program| t(if p.is_store() { "programs.store" } else { "programs.desktop" }).to_string();
+            let typ = |p: &Program| typ(p).to_string();
             let text = if kind == 1 { crate::programs::csv(&list, &heads, &typ) } else { crate::programs::html(&list, t("programs.title"), &heads, &typ) };
             if std::fs::write(&path, text).is_ok() {
                 super::open_in_explorer(&path);
@@ -263,6 +274,11 @@ impl ProgramsPage {
             None
         });
     }
+}
+
+/// The Type column: store / desktop, or "no folder" for a leftover registration
+fn typ(p: &Program) -> &'static str {
+    t(if p.is_store() { "programs.store" } else if p.gone { "programs.gone" } else { "programs.desktop" })
 }
 
 /// Processes whose program file lies in `dir` (to end them before a force removal)
@@ -426,7 +442,7 @@ impl Page for ProgramsPage {
             2 => String::new(),
             3 => p.version.clone(),
             4 => p.date.clone(),
-            _ => t(if p.is_store() { "programs.store" } else { "programs.desktop" }).to_string(),
+            _ => typ(p).to_string(),
         }
     }
     fn icon_of(&self, row: usize) -> Option<i32> {

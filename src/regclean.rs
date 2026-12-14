@@ -69,6 +69,9 @@ fn uninstall_entries(out: &mut Vec<Problem>) {
             let k = root.child(&sub);
             let Some(name) = reg::string(&k, "DisplayName") else { continue };
             let Some(cmd) = reg::string(&k, "UninstallString") else { continue };
+            // MsiExec entries never get past this (msiexec is always there), on purpose: an MSI product is
+            // registered under Installer\Products / UserData too, so deleting only this key hides it while its
+            // components still trigger self-repair. Those show as "No folder" on the Uninstall page instead.
             if check_command(&cmd) != Check::Missing {
                 continue;
             }

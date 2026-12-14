@@ -32,6 +32,10 @@ pub struct Program {
     pub msi_code: Option<String>,
     /// SystemComponent / framework / system-signed package: hidden unless asked for
     pub system: bool,
+    /// InstallLocation is set but surely gone (folder deleted by hand). For an MSI product that is what
+    /// sets off Windows Installer's self-repair prompts; uninstalling it the normal way clears them.
+    /// Shown even when `system` (an InstallShield-wrapped MSI hides its own entry).
+    pub gone: bool,
 }
 
 impl Program {
@@ -87,6 +91,11 @@ pub fn desktop() -> Vec<Program> {
             let uninstall = reg::string(&k, "UninstallString").unwrap_or_default();
             let msi = reg::dword(&k, "WindowsInstaller") == Some(1) || uninstall.to_lowercase().contains("msiexec");
             let msi_code = (msi && sub.starts_with('{')).then(|| sub.clone());
+            let location = reg::string(&k, "InstallLocation").unwrap_or_default();
+            let gone = {
+                let l = crate::cmdline::expand(location.trim().trim_matches('"'));
+                !l.is_empty() && crate::cmdline::check_path(Path::new(&l)) == crate::cmdline::Check::Missing
+            };
             let date = reg::string(&k, "InstallDate").map(|d| install_date(&d)).filter(|d| !d.is_empty()).unwrap_or_else(|| ft_date(reg::last_write(&k).unwrap_or(0)));
             out.push(Program {
                 name: name.trim().to_string(),
@@ -95,12 +104,13 @@ pub fn desktop() -> Vec<Program> {
                 size: reg::dword(&k, "EstimatedSize").map_or(0, |kb| kb as u64 * 1024),
                 date,
                 icon: reg::string(&k, "DisplayIcon").unwrap_or_default(),
-                location: reg::string(&k, "InstallLocation").unwrap_or_default(),
+                location,
                 uninstall,
                 key: Some(k.clone()),
                 store: None,
                 msi_code,
                 system: reg::dword(&k, "SystemComponent") == Some(1),
+                gone,
             });
         }
     }
