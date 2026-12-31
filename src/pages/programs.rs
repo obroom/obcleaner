@@ -149,7 +149,7 @@ impl ProgramsPage {
                 let p = &self.all[i];
                 // a hidden component whose folder is gone is shown anyway: nothing else lists it, and an MSI
                 // one keeps prompting for its installer until it is uninstalled
-                (self.show_system || !p.system || p.gone) &&(q.is_empty() || p.name.to_lowercase().contains(&q) || p.publisher.to_lowercase().contains(&q))
+                (self.show_system || !p.system || p.gone) && (q.is_empty() || p.name.to_lowercase().contains(&q) || p.publisher.to_lowercase().contains(&q))
             })
             .collect();
         let (col, asc) = self.sort;
@@ -209,19 +209,16 @@ impl ProgramsPage {
                             Err(e) => Some(e),
                         },
                     };
-                    // the uninstaller is done (or failed): look for what it left behind. Unless its uninstall entry
-                    // is still there (cancelled, failed, MSI 1618 "another install in progress"): the program is
-                    // still installed, and its folder and entry would show up as pre-ticked leftovers
-                    let kept = err.is_none() && !skip.load(Ordering::Relaxed) && p.key.as_ref().is_some_and(crate::reg::exists);
+                    // the uninstaller is done: look for what it left behind, unless the program is still installed
+                    let kept = still_installed(&p, err.is_some());
                     let residues = if kept { Vec::new() } else { crate::residue::scan(&p, &others) };
                     Box::new(move |pg: &mut Pages, ctx: &mut Ctx| {
                         pg.programs.busy = None;
-                        let msg = match &err {
-                            Some(e) => Some(fill(t("programs.uninstall_failed"), &[("err", e)])),
-                            None if kept => Some(fill(t("programs.not_uninstalled"), &[("name", &p.name)])),
-                            None => None,
-                        };
-                        if let Some(msg) = msg {
+                        let failed = err.map(|e| fill(t("programs.uninstall_failed"), &[("err", &e)]));
+                        // it points to Force remove, which Store apps don't have
+                        let hint = (kept && !p.is_store()).then(|| fill(t("programs.not_uninstalled"), &[("name", &p.name)]));
+                        let msg = failed.into_iter().chain(hint).collect::<Vec<_>>().join("\n\n");
+                        if !msg.is_empty() {
                             ctx.modal(move |h| {
                                 unsafe { obui::taskdlg::msgbox(Some(h), &windows::core::HSTRING::from(msg), &windows::core::HSTRING::from(crate::brand::DISPLAY), windows::Win32::UI::WindowsAndMessaging::MB_OK) };
                                 None
@@ -274,6 +271,13 @@ impl ProgramsPage {
             None
         });
     }
+}
+
+/// After its uninstaller: the uninstall entry is still there (cancelled, failed, closed half-way, no longer
+/// waited for, MSI 1618 "another install in progress"), or Windows could not remove the Store app. Its folder
+/// and entry would show up as pre-ticked leftovers of a program that still works
+fn still_installed(p: &Program, failed: bool) -> bool {
+    p.key.as_ref().map_or(failed, crate::reg::exists)
 }
 
 /// The Type column: store / desktop, or "no folder" for a leftover registration
@@ -499,5 +503,23 @@ impl Page for ProgramsPage {
             }
             None
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::reg::{self, Hive, Key};
+
+    #[test]
+    fn no_leftovers_while_still_installed() {
+        let k = Key::new(Hive::Cu, format!(r"Software\ObcTestEntry{}", std::process::id()));
+        reg::set_string(&k, "DisplayName", "x").unwrap();
+        let p = Program { key: Some(k.clone()), ..Default::default() };
+        assert!(still_installed(&p, false) && still_installed(&p, true));
+        reg::delete_tree(&k).unwrap();
+        assert!(!still_installed(&p, false) && !still_installed(&p, true));
+        // a Store app has no entry: only what Windows says counts
+        assert!(still_installed(&Program::default(), true) && !still_installed(&Program::default(), false));
     }
 }
